@@ -1,0 +1,74 @@
+TMC5130 Stepper Motor Driver Library
+===================================
+
+This repository contains a simple C driver library for the Trinamic TMC5130 Stepper Motor Controller with integrated Motion Controller and Power MOSFETs.
+
+The library provides basic initialization, register read/write functions, and a utility for frequency scaling.
+
+**Reference:**
+This C library is referenced from the **Estee_TMC5130 C++ library**.
+
+Files
+-----
+
+* tmc5130_driver.h: Header file containing register definitions, function prototypes, and the main handle structure.
+* tmc5130_driver.c: Source file implementing the driver's core logic and SPI communication wrappers.
+
+Features
+--------
+
+* Initialization: tmc5130_init prepares the driver handle.
+* Startup: tmc5130_begin configures initial current settings, sets the motor to positioning mode, and applies basic ramp curve and chopper settings.
+* Register Access: Functions for reading and writing 32-bit registers (tmc5130_read_register, tmc5130_write_register).
+* Status Reading: tmc5130_read_status reads the status byte (GSTAT/SPI status) from the TMC5130.
+* Frequency Scaling: tmc5130_update_frequency_scaling calculates a velocity-to-microstep/sec scaling factor by running a test move.
+
+Dependencies (External Functions)
+---------------------------------
+
+This driver is hardware-agnostic and relies on the user to provide implementations for the following external functions, which are declared in tmc5130_driver.h:
+
+Function Prototype: void tmc5130_spi_begin_transaction();
+Description: Pre-transaction setup (e.g., locking SPI bus).
+
+Function Prototype: void tmc5130_spi_end_transaction();
+Description: Post-transaction cleanup (e.g., unlocking SPI bus).
+
+Function Prototype: uint8_t tmc5130_spi_transfer_byte(uint8_t tx_byte);
+Description: Performs a single 8-bit SPI transfer, sending tx_byte and returning the received byte.
+
+Function Prototype: void tmc5130_chip_select(bool select);
+Description: Sets the chip select pin to active (true) or inactive (false).
+
+Function Prototype: void tmc5130_delay_us(uint32_t us);
+Description: Performs a microsecond delay. Note: A 100us delay is required after chip select assertion (_beginTransaction).
+
+Function Prototype: void tmc5130_delay_ms(uint32_t ms);
+Description: Performs a millisecond delay.
+
+Getting Started
+---------------
+
+### 1. Initialize the Handle
+
+TMC5130_Handle_t myDriver;
+// Assuming CS pin is 5, and clock frequency is 12MHz
+tmc5130_init(&myDriver, 5, 12000000);
+
+### 2. Configure the Driver
+
+// Define initial holding and running currents (0-31) and motor direction
+uint8_t ihold = 10;
+uint8_t irun = 20;
+uint8_t direction = NORMAL_MOTOR_DIRECTION; // or INVERSE_MOTOR_DIRECTION
+tmc5130_begin(&myDriver, ihold, irun, direction);
+
+### 3. Move the Motor
+
+To perform a move in positioning mode (set in tmc5130_begin), you would write the desired position to XTARGET.
+
+// Example: Move to target position 10000
+uint32_t target_position = 10000;
+tmc5130_write_register(&myDriver, XTARGET, target_position);
+
+The driver will automatically ramp up, move, and ramp down to the target using the parameters configured in tmc5130_begin (e.g., AMAX, VMAX, DMAX).
